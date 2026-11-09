@@ -138,9 +138,34 @@
             <div class="form-group row">
                 <div class="col-md-6">
                     <label>ISO</label>
-                    @Html.DropDownList("NormaId", ViewBag.Normas as SelectList, "Seleccione una norma", new { @class = "form-control", disabled = !esAdministrador })
-                </div>
-                <div class="col-md-6">
+
+                    @Html.TextBox(
+                        "NormaId",
+                        ViewBag.NormaActual as string ?? "",
+                        new
+                            {
+                            @class = "form-control",
+                            id = "NormaId",
+                            @readonly = "readonly",
+                            placeholder = "Seleccione una o más normas"
+                        }
+                    )
+
+                    <select id="selectorNorma"
+                            class="form-control"
+                            style="margin-top:5px;">
+
+                        <option value="">Seleccione una norma...</option>
+
+                        @foreach (var norma in (SelectList)ViewBag.Normas)
+                        {
+                            <option value="@norma.Text">
+                                @norma.Text
+                            </option>
+                        }
+
+                    </select>
+                </div>                <div class="col-md-6">
                     <label>Tipo</label>
                     @Html.DropDownListFor(m => m.NC,
                         new SelectList(new List<string> { "MENOR", "MAYOR" }, Model.NC),
@@ -276,13 +301,43 @@
 
     <script>
     $(document).ready(function () {
-        var esAdmin = @esAdministrador.ToString().ToLower(); // Convierte el valor a `true` o `false`
+        var esAdmin = @esAdministrador.ToString().ToLower();
 
         if (esAdmin) {
             $(".form-control").prop("readonly", false);
             $(".form-control").prop("disabled", false);
         }
     });
+        $(document).off("change", "#selectorNorma")
+            .on("change", "#selectorNorma", function () {
+
+                var norma = $(this).val();
+
+                if (!norma) return;
+
+                var campo = $("#NormaId");
+
+                var seleccionadas = campo.val()
+                    .split(",")
+                    .map(x => x.trim())
+                    .filter(x => x !== "");
+
+                if (!seleccionadas.includes(norma)) {
+                    seleccionadas.push(norma);
+                }
+
+                campo.val(seleccionadas.join(", "));
+
+                $(this).val("");
+            });
+
+        $(document).off("click", "#limpiarNormas")
+            .on("click", "#limpiarNormas", function () {
+
+                $("#NormaId").val("");
+                $("#selectorNorma").val("");
+
+            });
     </script>
 
 

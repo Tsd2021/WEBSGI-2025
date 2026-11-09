@@ -343,16 +343,22 @@
                              + '&fecha2=' + encodeURIComponent(hasta);
     }
 
-    $(document).ready(function () {
-        var mensaje = '@TempData["Mensaje"]';
-        var tipoMensaje = '@TempData["TipoMensaje"]';
-        if (mensaje) {
-            Swal.fire({
-                title: tipoMensaje === 'success' ? 'Éxito' : 'Error',
-                text: mensaje,
-                icon: tipoMensaje === 'success' ? 'success' : 'error',
-                confirmButtonText: 'OK'
-            });
-        }
-    });
+
+$(document).ready(function () {
+
+    var mensaje = @Html.Raw(Json.Encode(TempData["Mensaje"]));
+    var tipoMensaje = @Html.Raw(Json.Encode(TempData["MensajeTipo"]));
+
+    if (mensaje) {
+
+        Swal.fire({
+            title: tipoMensaje === "success" ? "¡Éxito!" : "Error",
+            text: mensaje,
+            icon: tipoMensaje === "success" ? "success" : "error",
+            confirmButtonText: "Aceptar"
+        });
+
+    }
+});
+
 </script>

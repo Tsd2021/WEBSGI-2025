@@ -23,21 +23,66 @@
             </div>
         </div>
 
+
         <!-- 2. ISO y Tipo -->
         <div class="form-group row">
+
             <div class="col-md-6">
-                <div class="col-md-6">
-                    <label>ISO</label>
-                    @Html.DropDownList("NormaId", ViewBag.Normas as SelectList, "Seleccione una norma", new { @class = "form-control" })
-                </div>
+                <label>ISO</label>
+
+                @Html.TextBox("NormaId",
+                    ViewBag.NormaActual as string ?? "",
+                    new
+                    {
+                        @class = "form-control",
+                        id = "NormaId",
+                        @readonly = "readonly",
+                        placeholder = "Seleccione una o más normas"
+                    })
+
+                <select id="selectorNorma"
+                        class="form-control"
+                        style="margin-top:5px;">
+
+                    <option value="">Seleccione una norma...</option>
+
+                    @foreach (var norma in (SelectList)ViewBag.Normas)
+                    {
+                        <option value="@norma.Text">
+                            @norma.Text
+                        </option>
+                    }
+                </select>
+
+                <button type="button"
+                        id="limpiarNormas"
+                        class="btn btn-secondary btn-sm"
+                        style="margin-top:5px;">
+                    Limpiar ISO
+                </button>
+
+                @Html.ValidationMessage(
+                    "NormaId",
+                    "",
+                    new { @class = "text-danger" }
+                )
             </div>
+
             <div class="col-md-6">
                 <label>Tipo</label>
+
                 @Html.DropDownList("NC",
-                    new SelectList(new List<string> { "MENOR", "MAYOR" }),
-                    "Seleccione un tipo...", new { @class = "form-control" })
+                    new SelectList(new List<string>
+                    {
+                        "MENOR",
+                        "MAYOR"
+                    }),
+                    "Seleccione un tipo...",
+                    new { @class = "form-control" })
             </div>
+
         </div>
+
 
         <!-- 3. Refiere a Sector y Punto de la Norma -->
         <div class="form-group row">
@@ -118,43 +163,100 @@
         </div>
     }
 </div>
+
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
-    // Se asume que este modal se llama "oportunidadModal"
-    $(".btn-cancel").click(function () {
-        $("#oportunidadModal").modal("hide");
-    });
+    (function () {
+
+        // Agregar ISO seleccionada
+        $(document)
+            .off("change.isoNuevaOM", "#oportunidadModal #selectorNorma")
+            .on("change.isoNuevaOM",
+                "#oportunidadModal #selectorNorma",
+                function () {
+
+                    var norma = $(this).val();
+
+                    if (!norma) return;
+
+                    var campo = $(this)
+                        .closest("form")
+                        .find("#NormaId");
+
+                    var seleccionadas = campo.val()
+                        .split(",")
+                        .map(function (x) {
+                            return x.trim();
+                        })
+                        .filter(function (x) {
+                            return x !== "";
+                        });
+
+                    var existe = seleccionadas.some(function (x) {
+                        return x.toLowerCase() === norma.toLowerCase();
+                    });
+
+                    if (!existe) {
+                        seleccionadas.push(norma);
+                    }
+
+                    campo.val(seleccionadas.join(", "));
+
+                    // Reiniciar selector
+                    $(this).val("");
+                });
+
+        // Limpiar normas ISO
+        $(document)
+            .off("click.isoNuevaOM", "#oportunidadModal #limpiarNormas")
+            .on("click.isoNuevaOM",
+                "#oportunidadModal #limpiarNormas",
+                function () {
+
+                    var formulario = $(this).closest("form");
+
+                    formulario.find("#NormaId").val("");
+                    formulario.find("#selectorNorma").val("");
+                });
+
+        // Cancelar formulario
+        $(document)
+            .off("click.cancelNuevaOM", "#oportunidadModal .btn-cancel")
+            .on("click.cancelNuevaOM",
+                "#oportunidadModal .btn-cancel",
+                function () {
+                    $("#oportunidadModal").modal("hide");
+                });
+
+    })();
 </script>
+
 @{
     var mensaje = TempData["Mensaje"] as string;
     var mensajeTipo = TempData["MensajeTipo"] as string;
 }
 
-@section Scripts
+@if (!string.IsNullOrEmpty(mensaje))
 {
-    @if (!string.IsNullOrEmpty(mensaje))
-    {
-        <script>
-            // Mostrar mensaje de acuerdo con el tipo
-            var tipo = '@mensajeTipo';
-            var mensaje = '@mensaje';
+    <script>
+        Swal.fire({
+            icon: @Html.Raw(
+                System.Web.Helpers.Json.Encode(
+                    mensajeTipo == "success" ? "success" : "error"
+                )
+            ),
+            title: @Html.Raw(
+                System.Web.Helpers.Json.Encode(
+                    mensajeTipo == "success" ? "¡Éxito!" : "¡Error!"
+                )
+            ),
+            text: @Html.Raw(
+                System.Web.Helpers.Json.Encode(mensaje)
+            ),
+            confirmButtonText: "Aceptar"
+        });
+    </script>
+}
 
-            if (tipo === "success") {
-                Swal.fire({
-                    icon: 'success',
-                    title: '¡Éxito!',
-                    text: mensaje,
-                    confirmButtonText: 'Aceptar'
-                });
-            } else if (tipo === "error") {
-                Swal.fire({
-                    icon: 'error',
-                    title: '¡Error!',
-                    text: mensaje,
-                    confirmButtonText: 'Aceptar'
-                });
-            }
-        </script>
-    }
 }

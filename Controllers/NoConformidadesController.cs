@@ -83,97 +83,139 @@ namespace WEBSGI.Controllers
                 return DateTime.MinValue; // O cualquier otro valor predeterminado que desees
             }
         }
+
         public ActionResult Editar(int id)
         {
-
             NoConformidad nc = _repositorioNoConformidades.Buscar(id);
 
-            Log LL = new Log();
-            int numero = Convert.ToInt32(Session["NUMERO"]);
-            Usuarios usuario = _repositorioLog.BuscarUNO(numero);
-            LL.USUARIO = usuario.Usuario;
-            LL.ARCHIVO_MOVIMIENTO = usuario.Nombre + ", vío la No Conformidad N" + nc.NUMERO;
-            LL.FECHA = DateTime.Now;
-            LL.IPPUBLICA = Session["IPPUBLICA"].ToString();
-            _repositorioLog.Agregar(LL);
-
-            List<Normas> normas = _repositorioNoConformidades.TraerNromas();
             if (nc == null)
             {
                 return HttpNotFound();
             }
-            var idPuesto = (int)Session["PUESTOID"];
-            var puesto = Session["PUESTO"]?.ToString();
-           
-         
-            var normaSeleccionada = normas.FirstOrDefault(n => n.NORMA == nc.ISO);
 
-            ViewBag.Normas = new SelectList(normas, "Id", "Norma", normaSeleccionada?.ID);
+            Log LL = new Log();
+
+            int numero = Convert.ToInt32(Session["NUMERO"]);
+            Usuarios usuario = _repositorioLog.BuscarUNO(numero);
+
+            LL.USUARIO = usuario.Usuario;
+            LL.ARCHIVO_MOVIMIENTO =
+                usuario.Nombre + ", vio la No Conformidad N" + nc.NUMERO;
+            LL.FECHA = DateTime.Now;
+            LL.IPPUBLICA = Session["IPPUBLICA"].ToString();
+
+            _repositorioLog.Agregar(LL);
+
+            List<Normas> normas =
+                _repositorioNoConformidades.TraerNromas();
+
+            ViewBag.Normas = new SelectList(
+                normas,
+                "ID",
+                "NORMA"
+            );
+
+            // Mostrar las ISO guardadas en la No Conformidad
+            ViewBag.NormaActual = nc.ISO ?? "";
 
             return View(nc);
         }
 
 
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult ActualizarNoConformidad(NoConformidad model, int NormaId)
+        public ActionResult ActualizarNoConformidad(NoConformidad model,string NormaId)
         {
+            List<Normas> normas =
+                _repositorioNoConformidades.TraerNromas();
+
+            string isoNormalizadas;
+
+            if (!TryNormalizarNormas(
+                NormaId,
+                normas,
+                out isoNormalizadas))
+            {
+                ModelState.AddModelError(
+                    "NormaId",
+                    "Debe seleccionar normas ISO válidas."
+                );
+            }
+            else
+            {
+                model.ISO = isoNormalizadas;
+            }
 
             if (ModelState.IsValid)
             {
-                Normas normaSeleccionada = _repositorioNoConformidades.TraerNromas()
-                                   .FirstOrDefault(n => n.ID == NormaId);
-
-                if (normaSeleccionada != null)
-                {
-                    model.ISO = normaSeleccionada.NORMA; // Asignamos el número ISO
-                }
-
                 model.FECHA = ConvertirFecha(model.FECHA);
-                model.PLAZOCIERRE = ConvertirFecha(model.PLAZOCIERRE);
-                model.ACCIONPLAZOCIERRE = ConvertirFecha(model.PLAZOCIERRE);
 
+                model.PLAZOCIERRE =
+                    ConvertirFecha(model.PLAZOCIERRE);
 
-                if(model.CERRADAENFECHA == "" || model.CERRADAENFECHA == null)
-                {
+                model.ACCIONPLAZOCIERRE =
+                    ConvertirFecha(model.PLAZOCIERRE);
+
+                if (string.IsNullOrWhiteSpace(model.CERRADAENFECHA))
                     model.CERRADAENFECHA = "";
-                } 
-                if(model.OBSERVACIONES == "" || model.OBSERVACIONES == null)
-                {
+
+                if (string.IsNullOrWhiteSpace(model.OBSERVACIONES))
                     model.OBSERVACIONES = "";
-                }
-                if(model.RESPONSABLE == "" || model.RESPONSABLE == null)
-                {
+
+                if (string.IsNullOrWhiteSpace(model.RESPONSABLE))
                     model.RESPONSABLE = "";
-                }
+
                 model.TIPO = "NOCONFORMIDAD";
 
-                int ret = _repositorioNoConformidades.Modificar(model, model.ID);
+                int ret = _repositorioNoConformidades.Modificar(
+                    model,
+                    model.ID
+                );
+
                 if (ret != 0)
                 {
-                    TempData["Mensaje"] = "No Conformidad actualizada correctamente.";
+                    TempData["Mensaje"] =
+                        "No Conformidad actualizada correctamente.";
+
                     TempData["TipoMensaje"] = "success";
-                    ViewBag.Normas = new SelectList(_repositorioNoConformidades.TraerNromas(), "Id", "Norma", NormaId);
 
                     Log LL = new Log();
+
                     int numero = Convert.ToInt32(Session["NUMERO"]);
                     Usuarios usuario = _repositorioLog.BuscarUNO(numero);
+
                     LL.USUARIO = usuario.Usuario;
-                    LL.ARCHIVO_MOVIMIENTO = usuario.Nombre + ", Editor la No Conformidad N" + model.NUMERO;
+
+                    LL.ARCHIVO_MOVIMIENTO =
+                        usuario.Nombre +
+                        ", Editó la No Conformidad N" +
+                        model.NUMERO;
+
                     LL.FECHA = DateTime.Now;
                     LL.IPPUBLICA = Session["IPPUBLICA"].ToString();
+
                     _repositorioLog.Agregar(LL);
 
                     return RedirectToAction("Index");
+                }
 
-                }
-                else
-                {
-                    TempData["Mensaje"] = "No se pudo actualizar la No Conformidad.";
-                    TempData["TipoMensaje"] = "error";
-                }
+                TempData["Mensaje"] =
+                    "No se pudo actualizar la No Conformidad.";
+
+                TempData["TipoMensaje"] = "error";
             }
-            return View("Index", model);
+
+            // Recuperar la vista de edición con sus valores
+            ViewBag.Normas = new SelectList(
+                normas,
+                "ID",
+                "NORMA"
+            );
+
+            ViewBag.NormaActual = NormaId ?? "";
+
+            return View("Editar", model);
         }
 
         // Acción para crear una nueva No Conformidad (GET)
@@ -187,99 +229,161 @@ namespace WEBSGI.Controllers
         }
 
         // Acción POST para crear la No Conformidad
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult NuevaNoConformidad(NoConformidad model, int NormaId)
+        public ActionResult NuevaNoConformidad(NoConformidad model,string NormaId)
         {
-            try
+            List<Normas> normas =
+                _repositorioNoConformidades.TraerNromas();
+
+            string isoNormalizadas;
+
+            if (!TryNormalizarNormas(
+                NormaId,
+                normas,
+                out isoNormalizadas))
             {
-                if (ModelState.IsValid)
+                ModelState.AddModelError(
+                    "NormaId",
+                    "Debe seleccionar normas ISO válidas."
+                );
+            }
+            else
+            {
+                model.ISO = isoNormalizadas;
+            }
+
+            if (ModelState.IsValid)
+            {
+                model.FECHA = ConvertirFecha(model.FECHA);
+
+                model.PLAZOCIERRE =
+                    ConvertirFecha(model.PLAZOCIERRE);
+
+                model.ACCIONPLAZOCIERRE =
+                    ConvertirFecha(model.PLAZOCIERRE);
+
+                model.CERRADAENFECHA =
+                    model.CERRADAENFECHA ?? "";
+
+                model.OBSERVACIONES =
+                    model.OBSERVACIONES ?? "";
+
+                model.RESPONSABLE =
+                    model.RESPONSABLE ?? "";
+
+                model.ACCIONCORRECTIVA =
+                    model.ACCIONCORRECTIVA ?? "";
+
+                model.CAUSAACCIONINMEDIATA =
+                    model.CAUSAACCIONINMEDIATA ?? "";
+
+                model.CAUSA =
+                    model.CAUSA ?? "";
+
+                model.NUMERO =
+                    model.NUMERO ?? "";
+
+                model.TIPO = "NOCONFORMIDAD";
+
+                int ret =
+                    _repositorioNoConformidades.Agregar(model);
+
+                if (ret != 0)
                 {
-                    // Buscar norma seleccionada
-                    Normas normaSeleccionada = _repositorioNoConformidades
-                        .TraerNromas()
-                        .FirstOrDefault(n => n.ID == NormaId);
+                    Log LL = new Log();
 
-                    if (normaSeleccionada != null)
-                    {
-                        model.ISO = normaSeleccionada.NORMA;
-                    }
+                    int numeroUsuario =
+                        Convert.ToInt32(Session["NUMERO"]);
 
-                    // Fechas (evitar null)
-                    model.FECHA = ConvertirFecha(model.FECHA);
-                    model.PLAZOCIERRE = ConvertirFecha(model.PLAZOCIERRE);
-                    model.ACCIONPLAZOCIERRE = ConvertirFecha(model.PLAZOCIERRE);
+                    Usuarios usuario =
+                        _repositorioLog.BuscarUNO(numeroUsuario);
 
-                    // Strings: nunca null
-                    model.CERRADAENFECHA = string.IsNullOrWhiteSpace(model.CERRADAENFECHA)
-                        ? ""
-                        : model.CERRADAENFECHA;
+                    LL.USUARIO = usuario.Usuario;
 
-                    model.OBSERVACIONES = string.IsNullOrWhiteSpace(model.OBSERVACIONES)
-                        ? ""
-                        : model.OBSERVACIONES;
+                    LL.ARCHIVO_MOVIMIENTO =
+                        usuario.Nombre +
+                        ", Agregó una nueva No Conformidad N° " +
+                        model.NUMERO;
 
-                    model.RESPONSABLE = string.IsNullOrWhiteSpace(model.RESPONSABLE)
-                        ? ""
-                        : model.RESPONSABLE;
+                    LL.FECHA = DateTime.Now;
+                    LL.IPPUBLICA =
+                        Session["IPPUBLICA"].ToString();
 
-                    model.ACCIONCORRECTIVA = string.IsNullOrWhiteSpace(model.ACCIONCORRECTIVA)
-                        ? ""
-                        : model.ACCIONCORRECTIVA;
+                    _repositorioLog.Agregar(LL);
 
-                    model.CAUSAACCIONINMEDIATA = string.IsNullOrWhiteSpace(model.CAUSAACCIONINMEDIATA)
-                        ? ""
-                        : model.CAUSAACCIONINMEDIATA;
-                    model.CAUSA = string.IsNullOrWhiteSpace(model.CAUSA)
-                       ? ""
-                       : model.CAUSA;
+                    TempData["Mensaje"] =
+                        "No Conformidad creada correctamente.";
 
-                    model.NUMERO = string.IsNullOrWhiteSpace(model.NUMERO)
-                       ? ""
-                       : model.NUMERO;
-
-                    model.TIPO = "NOCONFORMIDAD";
-
-                    int ret = _repositorioNoConformidades.Agregar(model);
-
-                    if (ret != 0)
-                    {
-                        Log LL = new Log();
-
-                        int numeroUsuario = Convert.ToInt32(Session["NUMERO"]);
-                        Usuarios usuario = _repositorioLog.BuscarUNO(numeroUsuario);
-
-                        LL.USUARIO = usuario.Usuario;
-                        LL.ARCHIVO_MOVIMIENTO = usuario.Nombre +
-                            ", Agregó una nueva No Conformidad N° " + model.NUMERO;
-
-                        LL.FECHA = DateTime.Now;
-                        LL.IPPUBLICA = Session["IPPUBLICA"].ToString();
-
-                        _repositorioLog.Agregar(LL);
-
-                        TempData["Mensaje"] = "No Conformidad creada correctamente.";
-                        return RedirectToAction("Index");
-                    }
-
-                    ModelState.AddModelError("", "No se pudo crear la No Conformidad.");
+                    return RedirectToAction("Index");
                 }
 
-                ViewBag.Normas = new SelectList(
-                    _repositorioNoConformidades.TraerNromas(),
-                    "Id",
-                    "Norma",
-                    NormaId
+                ModelState.AddModelError(
+                    "",
+                    "No se pudo crear la No Conformidad."
+                );
+            }
+
+            ViewBag.Normas = new SelectList(
+                normas,
+                "ID",
+                "NORMA"
+            );
+
+            return View(model);
+        }
+
+
+
+        private bool TryNormalizarNormas(
+            string texto,
+            List<Normas> normas,
+            out string resultado)
+        {
+            resultado = "";
+
+            if (string.IsNullOrWhiteSpace(texto))
+                return false;
+
+            string[] seleccionadas = texto.Split(',');
+
+            List<string> nombres = new List<string>();
+
+            foreach (string seleccionada in seleccionadas)
+            {
+                string nombre = seleccionada.Trim();
+
+                if (string.IsNullOrWhiteSpace(nombre))
+                    return false;
+
+                Normas norma = normas.FirstOrDefault(n =>
+                    string.Equals(
+                        n.NORMA,
+                        nombre,
+                        StringComparison.OrdinalIgnoreCase
+                    )
                 );
 
-                return View(model);
-            }
-            catch (Exception ex)
-            {
+                if (norma == null)
+                    return false;
 
-                throw ex;
+                if (!nombres.Any(n =>
+                    string.Equals(
+                        n,
+                        norma.NORMA,
+                        StringComparison.OrdinalIgnoreCase
+                    )))
+                {
+                    nombres.Add(norma.NORMA);
+                }
             }
-          
+
+            resultado = string.Join(", ", nombres);
+
+            return nombres.Count > 0;
         }
+
+
     }
 }
