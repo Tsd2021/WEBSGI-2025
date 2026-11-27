@@ -206,7 +206,75 @@ namespace WEBSGI.Repositorio
         }
 
 
+        public List<Dictionary<string, object>> ObtenerRegistrosPorFecha(
+    DateTime fechaDesde, DateTime fechaHasta)
+        {
+            List<Dictionary<string, object>> registros =
+                new List<Dictionary<string, object>>();
 
+            using (SqlConnection con = BD.obtenerConexion())
+            {
+                string query = @"
+            SELECT *
+            FROM (
+                SELECT 
+                    'Log' AS Origen,
+                    CAST(Usuario AS NVARCHAR(255)) AS Usuario,
+                    ArchivoMovimiento,
+                    IpPublica,
+                    IpPrivada,
+                    CAST(Fecha AS DATETIME2) AS Fecha
+                FROM Log
+                WHERE Fecha >= @FechaDesde
+                  AND Fecha < @FechaHasta
+
+                UNION ALL
+
+                SELECT 
+                    'Registro' AS Origen,
+                    CAST(Usuario AS NVARCHAR(255)) AS Usuario,
+                    NULL AS ArchivoMovimiento,
+                    NULL AS IpPublica,
+                    NULL AS IpPrivada,
+                    CAST(Fecha AS DATETIME2) AS Fecha
+                FROM CREGISTROSINICIOSESION
+                WHERE Fecha >= @FechaDesde
+                  AND Fecha < @FechaHasta
+
+            ) AS Combined
+            ORDER BY Combined.Fecha DESC;";
+
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    cmd.Parameters.Add("@FechaDesde", SqlDbType.DateTime2)
+                        .Value = fechaDesde.Date;
+
+                    cmd.Parameters.Add("@FechaHasta", SqlDbType.DateTime2)
+                        .Value = fechaHasta.Date.AddDays(1);
+
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            Dictionary<string, object> registro =
+                                new Dictionary<string, object>();
+
+                            for (int i = 0; i < reader.FieldCount; i++)
+                            {
+                                registro[reader.GetName(i)] =
+                                    reader.IsDBNull(i)
+                                    ? null
+                                    : reader.GetValue(i);
+                            }
+
+                            registros.Add(registro);
+                        }
+                    }
+                }
+            }
+
+            return registros;
+        }
 
 
 

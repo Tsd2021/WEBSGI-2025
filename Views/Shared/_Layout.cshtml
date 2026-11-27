@@ -305,43 +305,44 @@
 
 
         <!-- Sidebar -->
-        <div class="sidebar" id="sidebar">
-            <div class="logo">
-                <img src='@Url.Content("~/imgs/Logo.ico")' alt="Logo SGI" />
-            </div>
+<div class="sidebar" id="sidebar">
+    <div class="logo">
+        <img src='@Url.Content("~/imgs/Logo.ico")' alt="Logo SGI" />
+    </div>
 
-            @{
-                var repositorioPermisos = new RepositorioUsuarios();
-                int idPuesto = Convert.ToInt32(Session["PUESTOID"]);
-                bool esAdministrador = Session["NIVEL"]?.ToString() == "ADMINISTRADOR";
-                //bool esCamillo = Session["numero"]?.ToString() == "20044";
-                //bool esCamillo = Session["numero"]?.ToString() == "10546";
+    @{
+        var repositorioPermisos = new RepositorioUsuarios();
+        int idPuesto = Convert.ToInt32(Session["PUESTOID"]);
+        bool esAdministrador = Session["NIVEL"]?.ToString() == "ADMINISTRADOR";
+        //bool esCamillo = Session["numero"]?.ToString() == "20044";
+        //bool esCamillo = Session["numero"]?.ToString() == "10546";
 
-                Func<int, bool> tienePermiso = (acceso) =>
-                {
-                    return esAdministrador || repositorioPermisos.VerificarPermiso(idPuesto, acceso);
-                };
-            }
-                        <a href='@Url.Action("Index", "Inicio")'><i class="bi bi-house-door-fill"></i><span class="link-text">Inicio</span></a>
-            @if (tienePermiso(Permisos.PermisosAcceso.DocumentosListados))
-            {<a href='@Url.Action("Index", "Documentos")'><i class="bi bi-file-earmark-text"></i><span class="link-text">Documentos</span></a>}
-            @if (esAdministrador)
-            {
-                <a href='@Url.Action("Index", "TiposDocumentos")'><i class="bi bi-journal-text"></i><span class="link-text">Tipos de Documentos</span></a>
-                <a href='@Url.Action("Index", "Carpetas")'><i class="bi bi-folder-fill"></i><span class="link-text">Carpetas</span></a>
-                <a href='@Url.Action("Index","Normas")'><i class="bi bi-book"></i><span class="link-text">Normas</span></a>
-                <a href='@Url.Action("Index","Permisos")'><i class="bi bi-shield-lock"></i><span class="link-text">Permisos</span></a>
-            }
-            @if (tienePermiso(Permisos.PermisosAcceso.NoConformidades))
-            {<a href='@Url.Action("Index","NoConformidades")'><i class="bi bi-exclamation-octagon"></i><span class="link-text">No Conformidades</span></a>}
-            @if (tienePermiso(Permisos.PermisosAcceso.OportunidadMejora))
-            {<a href='@Url.Action("Index","OportunidadMejora")'><i class="bi bi-graph-up-arrow"></i><span class="link-text">Oportunidades de Mejora</span></a>}
-            @if (esAdministrador)
-            {
-                <a href='@Url.Action("Index","Puestos")'><i class="bi bi-person-workspace"></i><span class="link-text">Puestos</span></a>
-                <a href='@Url.Action("Index","Usuarios")'><i class="bi bi-people-fill"></i><span class="link-text">Usuarios</span></a>
-            }
-        </div>
+        Func<int, bool> tienePermiso = (acceso) =>
+        {
+            return esAdministrador || repositorioPermisos.VerificarPermiso(idPuesto, acceso);
+        };
+    }
+    <a href='@Url.Action("Index", "Inicio")'><i class="bi bi-house-door-fill"></i><span class="link-text">Inicio</span></a>
+    @if (tienePermiso(Permisos.PermisosAcceso.DocumentosListados))
+    {<a href='@Url.Action("Index", "Documentos")'><i class="bi bi-file-earmark-text"></i><span class="link-text">Documentos</span></a>}
+    @if (esAdministrador)
+    {
+        <a href='@Url.Action("Index", "TiposDocumentos")'><i class="bi bi-journal-text"></i><span class="link-text">Tipos de Documentos</span></a>
+        <a href='@Url.Action("Index", "Carpetas")'><i class="bi bi-folder-fill"></i><span class="link-text">Carpetas</span></a>
+        <a href='@Url.Action("Index","Normas")'><i class="bi bi-book"></i><span class="link-text">Normas</span></a>
+        <a href='@Url.Action("Index","Permisos")'><i class="bi bi-shield-lock"></i><span class="link-text">Permisos</span></a>
+        <a href='@Url.Action("LogsPorFecha", "Logs")'><i class="bi bi-clock-history"></i><span class="link-text">Historial de Logs</span></a>
+    }
+    @if (tienePermiso(Permisos.PermisosAcceso.NoConformidades))
+    {<a href='@Url.Action("Index","NoConformidades")'><i class="bi bi-exclamation-octagon"></i><span class="link-text">No Conformidades</span></a>}
+    @if (tienePermiso(Permisos.PermisosAcceso.OportunidadMejora))
+    {<a href='@Url.Action("Index","OportunidadMejora")'><i class="bi bi-graph-up-arrow"></i><span class="link-text">Oportunidades de Mejora</span></a>}
+    @if (esAdministrador)
+    {
+        <a href='@Url.Action("Index","Puestos")'><i class="bi bi-person-workspace"></i><span class="link-text">Puestos</span></a>
+        <a href='@Url.Action("Index","Usuarios")'><i class="bi bi-people-fill"></i><span class="link-text">Usuarios</span></a>
+    }
+</div>
     }
 
     <div class="overlay" id="overlay"></div>

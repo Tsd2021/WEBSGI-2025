@@ -1,0 +1,456 @@
+﻿@model List<Dictionary<string, object>>
+
+@{
+    ViewBag.Title = "Historial de Logs";
+
+    var registrosOrdenados =
+        (Model ?? new List<Dictionary<string, object>>())
+        .OrderByDescending(r => Convert.ToDateTime(r["Fecha"]))
+        .ToList();
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2">
+            <div class="col-sm-12">
+                <h1>
+                    <i class="fas fa-clipboard-list"></i>
+                    Historial de Logs
+                </h1>
+
+                <p class="text-muted">
+                    Consulta de registros de movimientos del sistema
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content" id="contenedorLogs">
+
+    <div class="container-fluid">
+
+        <!-- FILTROS DE BUSQUEDA -->
+        <div class="card card-primary">
+
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-filter mr-2"></i>
+                    Filtros de búsqueda
+                </h3>
+            </div>
+
+            <div class="card-body">
+
+                @using (Html.BeginForm(
+                    "LogsPorFecha",
+                    "Logs",
+                    FormMethod.Get,
+                    new { id = "formLogs" }))
+                {
+                    <div class="row">
+
+                        <!-- FECHA DESDE -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+
+                                <label for="fechaDesde">
+                                    Fecha desde
+                                </label>
+
+                                <input type="date"
+                                       id="fechaDesde"
+                                       name="fechaDesde"
+                                       class="form-control"
+                                       value="@ViewBag.FechaDesde"
+                                       required />
+
+                            </div>
+                        </div>
+
+                        <!-- FECHA HASTA -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+
+                                <label for="fechaHasta">
+                                    Fecha hasta
+                                </label>
+
+                                <input type="date"
+                                       id="fechaHasta"
+                                       name="fechaHasta"
+                                       class="form-control"
+                                       value="@ViewBag.FechaHasta"
+                                       required />
+
+                            </div>
+                        </div>
+
+                        <!-- BOTONES -->
+                        <div class="col-md-6">
+                            <div class="form-group">
+
+                                <label>&nbsp;</label>
+
+                                <div>
+
+                                    <button type="submit"
+                                            class="btn btn-primary">
+
+                                        <i class="fas fa-search mr-1"></i>
+                                        Buscar
+
+                                    </button>
+
+                                    <a href="@Url.Action("LogsPorFecha", "Logs")"
+                                       class="btn btn-secondary">
+
+                                        <i class="fas fa-eraser mr-1"></i>
+                                        Limpiar
+
+                                    </a>
+
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+                }
+
+                <!-- MENSAJE DE VALIDACION -->
+                <div id="mensajeValidacion"
+                     class="alert alert-warning"
+                     style="display:none;">
+
+                    <i class="fas fa-exclamation-triangle mr-2"></i>
+
+                    La fecha desde no puede ser mayor
+                    a la fecha hasta.
+
+                </div>
+
+                <!-- ERRORES DEL CONTROLLER -->
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-warning">
+
+                        <i class="fas fa-exclamation-triangle mr-2"></i>
+
+                        @ViewBag.Error
+
+                    </div>
+                }
+
+            </div>
+
+        </div>
+
+        <!-- LISTADO DE LOGS -->
+        <div class="card card-outline card-primary">
+
+            <div class="card-header">
+
+                <h3 class="card-title">
+
+                    <i class="fas fa-list mr-2"></i>
+                    Listado de Logs
+
+                </h3>
+
+                <div class="card-tools">
+
+                    <span class="badge badge-primary">
+                        @registrosOrdenados.Count registros
+                    </span>
+
+                </div>
+
+            </div>
+
+            <div class="card-body">
+
+                <!-- BUSCADOR DINAMICO POR USUARIO -->
+                <div class="row mb-3">
+
+                    <div class="col-md-4">
+
+                        <label for="filtroUsuario">
+                            Buscar por ID de usuario
+                        </label>
+
+                        <div class="input-group">
+
+                            <span class="input-group-text">
+                                <i class="bi bi-search"></i>
+                            </span>
+
+                            <input type="text"
+                                   id="filtroUsuario"
+                                   class="form-control"
+                                   placeholder="Ingrese ID de usuario..."
+                                   autocomplete="off" />
+
+                            <button type="button"
+                                    id="limpiarFiltroUsuario"
+                                    class="btn btn-secondary">
+
+                                <i class="bi bi-x-lg"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-8 d-flex align-items-end justify-content-end">
+
+                        <span id="contadorFiltro" class="text-muted">
+                            Mostrando @registrosOrdenados.Count de
+                            @registrosOrdenados.Count registros
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="table-responsive">
+
+                    <table id="tablaLogs"
+                           class="table table-striped
+                                  table-bordered table-hover">
+
+                        <thead class="thead-dark">
+
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Archivo Movimiento</th>
+                                <th>Fecha</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var log in registrosOrdenados)
+                            {
+                                <tr class="filaLog">
+
+                                    <td>
+
+                                        <i class="fas fa-user
+                                                  text-muted mr-2"></i>
+
+                                        @log["Usuario"]
+
+                                    </td>
+
+                                    <td>
+
+                                        <i class="fas fa-file-alt
+                                                  text-primary mr-2"></i>
+
+                                        @log["ArchivoMovimiento"]
+
+                                    </td>
+
+                                    <td class="text-center">
+
+                                        @string.Format(
+                                                                "{0:dd/MM/yyyy HH:mm:ss}",
+                                                                Convert.ToDateTime(log["Fecha"]))
+
+                                    </td>
+
+                                </tr>
+                            }
+
+                            @if (!registrosOrdenados.Any())
+                            {
+                                <tr>
+
+                                    <td colspan="3"
+                                        class="text-center text-muted p-4">
+
+                                        <i class="fas fa-info-circle mr-2"></i>
+
+                                        No se encontraron registros
+                                        para el período seleccionado.
+
+                                    </td>
+
+                                </tr>
+                            }
+                            <tr id="sinCoincidencias" style="display:none;">
+
+                                <td colspan="3" class="text-center text-muted p-4">
+
+                                    <i class="bi bi-info-circle"></i>
+
+                                    No se encontraron usuarios que coincidan
+                                    con la búsqueda.
+
+                                </td>
+
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <!-- PIE DEL LISTADO -->
+            <div class="card-footer text-muted">
+
+                <i class="fas fa-database mr-2"></i>
+
+                Total de registros encontrados:
+
+                <strong>@registrosOrdenados.Count</strong>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<style>
+
+    #tablaLogs th {
+        vertical-align: middle;
+    }
+
+    #tablaLogs td {
+        vertical-align: middle;
+    }
+
+    #tablaLogs th:first-child {
+        width: 220px;
+    }
+
+    #tablaLogs th:last-child {
+        width: 200px;
+        text-align: center;
+    }
+
+    #tablaLogs td:last-child {
+        white-space: nowrap;
+    }
+
+    #tablaLogs tbody tr:hover {
+        background-color: #eaf2f8;
+    }
+
+    #contenedorLogs .card {
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    }
+
+    #contenedorLogs .btn {
+        min-width: 110px;
+        margin-bottom: 5px;
+    }
+
+    #tablaLogs {
+        margin-bottom: 0;
+    }
+</style>
+
+<script>
+    document.getElementById("formLogs")
+        .addEventListener("submit", function (e) {
+
+            var fechaDesde =
+                document.getElementById("fechaDesde").value;
+
+            var fechaHasta =
+                document.getElementById("fechaHasta").value;
+
+            var mensaje =
+                document.getElementById("mensajeValidacion");
+
+            if (fechaDesde > fechaHasta) {
+
+                e.preventDefault();
+
+                mensaje.style.display = "block";
+
+                return;
+            }
+
+            mensaje.style.display = "none";
+
+        });
+
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+        var filtro = document.getElementById("filtroUsuario");
+
+        var botonLimpiar =
+        document.getElementById("limpiarFiltroUsuario");
+
+        var contador =
+        document.getElementById("contadorFiltro");
+
+        var sinCoincidencias =
+        document.getElementById("sinCoincidencias");
+
+        var filas =
+        document.querySelectorAll("#tablaLogs tbody .filaLog");
+
+        function filtrarUsuario() {
+
+            var texto = filtro.value.trim().toLowerCase();
+
+        var visibles = 0;
+
+        filas.forEach(function (fila) {
+
+                var usuario =
+        fila.cells[0].textContent.trim().toLowerCase();
+
+        if (usuario.includes(texto)) {
+
+            fila.style.display = "";
+
+        visibles++;
+
+                } else {
+
+            fila.style.display = "none";
+
+                }
+
+            });
+
+        contador.textContent =
+        "Mostrando " + visibles +
+        " de " + filas.length + " registros";
+
+        sinCoincidencias.style.display =
+                visibles === 0 && filas.length > 0
+        ? ""
+        : "none";
+
+        }
+
+        filtro.addEventListener("input", filtrarUsuario);
+
+        botonLimpiar.addEventListener("click", function () {
+
+            filtro.value = "";
+
+        filtrarUsuario();
+
+        filtro.focus();
+
+        });
+
+    });
+
+
+</script>
