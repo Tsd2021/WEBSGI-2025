@@ -171,8 +171,10 @@
             <div class="card-body">
 
                 <!-- BUSCADOR DINAMICO POR USUARIO -->
+                <!-- BUSCADORES DINAMICOS -->
                 <div class="row mb-3">
 
+                    <!-- FILTRO POR USUARIO -->
                     <div class="col-md-4">
 
                         <label for="filtroUsuario">
@@ -203,7 +205,39 @@
 
                     </div>
 
-                    <div class="col-md-8 d-flex align-items-end justify-content-end">
+                    <!-- FILTRO POR DOCUMENTO -->
+                    <div class="col-md-5">
+
+                        <label for="filtroDocumento">
+                            Buscar por documento
+                        </label>
+
+                        <div class="input-group">
+
+                            <span class="input-group-text">
+                                <i class="fas fa-file-alt"></i>
+                            </span>
+
+                            <input type="text"
+                                   id="filtroDocumento"
+                                   class="form-control"
+                                   placeholder="Ingrese código o nombre del documento..."
+                                   autocomplete="off" />
+
+                            <button type="button"
+                                    id="limpiarFiltroDocumento"
+                                    class="btn btn-secondary">
+
+                                <i class="bi bi-x-lg"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <!-- CONTADOR DE REGISTROS -->
+                    <div class="col-md-3 d-flex align-items-end justify-content-end">
 
                         <span id="contadorFiltro" class="text-muted">
                             Mostrando @registrosOrdenados.Count de
@@ -213,7 +247,6 @@
                     </div>
 
                 </div>
-
                 <div class="table-responsive">
 
                     <table id="tablaLogs"
@@ -257,8 +290,8 @@
                                     <td class="text-center">
 
                                         @string.Format(
-                                                                "{0:dd/MM/yyyy HH:mm:ss}",
-                                                                Convert.ToDateTime(log["Fecha"]))
+                                                                     "{0:dd/MM/yyyy HH:mm:ss}",
+                                                                     Convert.ToDateTime(log["Fecha"]))
 
                                     </td>
 
@@ -360,6 +393,7 @@
 </style>
 
 <script>
+
     document.getElementById("formLogs")
         .addEventListener("submit", function (e) {
 
@@ -375,10 +409,9 @@
             if (fechaDesde > fechaHasta) {
 
                 e.preventDefault();
-
                 mensaje.style.display = "block";
-
                 return;
+
             }
 
             mensaje.style.display = "none";
@@ -386,71 +419,151 @@
         });
 
 
-        document.addEventListener("DOMContentLoaded", function () {
+    document.addEventListener("DOMContentLoaded", function () {
 
-        var filtro = document.getElementById("filtroUsuario");
+        var filtroUsuario =
+            document.getElementById("filtroUsuario");
 
-        var botonLimpiar =
-        document.getElementById("limpiarFiltroUsuario");
+        var filtroDocumento =
+            document.getElementById("filtroDocumento");
+
+        var botonLimpiarUsuario =
+            document.getElementById("limpiarFiltroUsuario");
+
+        var botonLimpiarDocumento =
+            document.getElementById("limpiarFiltroDocumento");
 
         var contador =
-        document.getElementById("contadorFiltro");
+            document.getElementById("contadorFiltro");
 
         var sinCoincidencias =
-        document.getElementById("sinCoincidencias");
+            document.getElementById("sinCoincidencias");
 
         var filas =
-        document.querySelectorAll("#tablaLogs tbody .filaLog");
+            document.querySelectorAll("#tablaLogs tbody .filaLog");
 
-        function filtrarUsuario() {
 
-            var texto = filtro.value.trim().toLowerCase();
+        function normalizar(texto) {
 
-        var visibles = 0;
+            return texto
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .trim()
+                .toLowerCase();
 
-        filas.forEach(function (fila) {
+        }
+
+
+        function filtrarRegistros() {
+
+            var textoUsuario =
+                normalizar(filtroUsuario.value);
+
+            var textoDocumento =
+                normalizar(filtroDocumento.value);
+
+            var visibles = 0;
+
+            filas.forEach(function (fila) {
 
                 var usuario =
-        fila.cells[0].textContent.trim().toLowerCase();
+                    normalizar(fila.cells[0].textContent);
 
-        if (usuario.includes(texto)) {
+                var movimiento =
+                    normalizar(fila.cells[1].textContent);
 
-            fila.style.display = "";
 
-        visibles++;
+                var marcador = "vio el archivo";
+
+                var posicion =
+                    movimiento.indexOf(marcador);
+
+                var esVisualizacion = posicion !== -1;
+
+                var nombreDocumento = "";
+
+                if (esVisualizacion) {
+
+                    nombreDocumento = movimiento
+                        .substring(posicion + marcador.length)
+                        .replace(/^\s*:\s*/, "")
+                        .trim();
+
+                }
+
+
+                var coincideUsuario =
+                    usuario.includes(textoUsuario);
+
+
+                var coincideDocumento =
+                    textoDocumento === "" ||
+                    (
+                        esVisualizacion &&
+                        nombreDocumento.includes(textoDocumento)
+                    );
+
+
+                if (coincideUsuario && coincideDocumento) {
+
+                    fila.style.display = "";
+                    visibles++;
 
                 } else {
 
-            fila.style.display = "none";
+                    fila.style.display = "none";
 
                 }
 
             });
 
-        contador.textContent =
-        "Mostrando " + visibles +
-        " de " + filas.length + " registros";
+            contador.textContent =
+                "Mostrando " + visibles +
+                " de " + filas.length + " registros";
 
-        sinCoincidencias.style.display =
+            sinCoincidencias.style.display =
                 visibles === 0 && filas.length > 0
-        ? ""
-        : "none";
+                    ? ""
+                    : "none";
 
         }
 
-        filtro.addEventListener("input", filtrarUsuario);
 
-        botonLimpiar.addEventListener("click", function () {
 
-            filtro.value = "";
+        filtroUsuario.addEventListener(
+            "input", filtrarRegistros
+        );
 
-        filtrarUsuario();
+        filtroDocumento.addEventListener(
+            "input", filtrarRegistros
+        );
 
-        filtro.focus();
+
+
+        botonLimpiarUsuario.addEventListener("click", function () {
+
+            filtroUsuario.value = "";
+
+            filtrarRegistros();
+
+            filtroUsuario.focus();
 
         });
 
-    });
 
+
+        botonLimpiarDocumento.addEventListener("click", function () {
+
+            filtroDocumento.value = "";
+
+            filtrarRegistros();
+
+            filtroDocumento.focus();
+
+        });
+
+        filtrarRegistros();
+
+    });
 
 </script>
